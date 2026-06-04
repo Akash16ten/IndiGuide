@@ -1,85 +1,105 @@
-# IndiGuide-QA 
-*A Retrieval-Augmented Generation (RAG) system for Indian Government Schemes*
+# FightBack ⚡
 
-## Overview
-IndiGuide-QA is an AI-powered question-answering system that allows users to ask natural language questions about Indian government schemes and receive accurate, grounded answers directly from official government websites.
+> AI-powered legal aid platform for India's 10M+ gig workers — generate complaint letters, calculate wage gaps, and know your rights.
 
-The system uses **Retrieval-Augmented Generation (RAG)** to ensure answers are:
-- Based only on official data
-- Free from hallucinations
-- Transparent and explainable
-
-Currently, the project is implemented using data from the **SERB International Research Experience (SIRE)** scheme.
+**Live Demo:** [fight-back.vercel.app](https://fight-back.vercel.app)
 
 ---
 
-## How It Works
+## What is FightBack?
 
-1. **Web Scraping**
-   - Scrapes official government webpages
-   - Extracts raw textual content
+Gig workers on platforms like Zomato, Swiggy, Blinkit, Uber, Ola, and Rapido are routinely underpaid, unfairly deactivated, and unaware of their legal rights. FightBack gives them a tool to fight back.
 
-2. **Data Cleaning & Structuring**
-   - Removes navigation menus and irrelevant content
-   - Organizes information into logical sections (Eligibility, Objectives, Guidelines, etc.)
-
-3. **Chunking & Embeddings**
-   - Splits content into manageable chunks
-   - Converts chunks into vector embeddings using Sentence Transformers
-
-4. **Vector Search (Retrieval)**
-   - Uses FAISS for semantic similarity search
-   - Retrieves the most relevant chunks for a given user query
-
-5. **Answer Generation**
-   - Passes retrieved context to a local LLM (via Ollama)
-   - Generates a concise, human-readable answer grounded in the source data
+**Key features:**
+- 🤖 **AI Complaint Generator** — Paste your issue, get a legally-framed complaint letter ready to send, powered by Groq API (LLaMA 3.3-70B)
+- 💰 **Wage Gap Calculator** — Input your hours and earnings; see exactly how much you're owed vs. platform promises
+- 📋 **State-Specific Rights Cards** — Know your rights under labour laws in Maharashtra, Delhi, Karnataka, Tamil Nadu, and Telangana
+- 🎙️ **Voice Input** — Describe your problem out loud using Web Speech API (for workers who struggle with typing)
+- 🌐 **Bilingual (EN/Hindi)** — Full English and Hindi toggle throughout the app
+- 📲 **WhatsApp Share** — One tap to share your complaint letter directly
 
 ---
 
 ## Tech Stack
 
-- **Language**: Python  
-- **Embeddings**: SentenceTransformers (`all-MiniLM-L6-v2`)  
-- **Vector Database**: FAISS  
-- **LLM**: Local LLM via Ollama (`gemma:2b`)  
-- **Parsing**: BeautifulSoup  
-- **Architecture**: Layered, Retrieval-Augmented Generation (RAG)
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18, TypeScript, Vite 5 |
+| Styling | Tailwind CSS, shadcn/ui |
+| AI | Groq API — LLaMA 3.3-70B Versatile |
+| Voice | Web Speech API |
+| Testing | Vitest, React Testing Library |
+| Deployment | Vercel + Docker |
+
+---
+
+## Architecture
+
+```
+User Input (text / voice)
+        ↓
+React Frontend (Vite + TypeScript)
+        ↓
+Groq API — LLaMA 3.3-70B
+  [Dynamic prompt template with:
+   - Platform type
+   - Issue category  
+   - State jurisdiction
+   - Worker details]
+        ↓
+Structured complaint letter output
+        ↓
+WhatsApp share / Download
+```
+
+---
+
+## Running Locally
+
+```bash
+git clone https://github.com/Akash16ten/FightBack.git
+cd FightBack
+cp env.example .env
+# Add your VITE_GROQ_API_KEY to .env
+npm install
+npm run dev
+```
+
+Or with Docker:
+```bash
+docker build -t fightback .
+docker run -p 5173:5173 --env-file .env fightback
+```
 
 ---
 
 ## Project Structure
 
-RAG Agent/
-│
-├── scripts/
-│ ├── scraper_sire.py # Scrapes government website
-│ ├── clean_sire.py # Cleans and structures text
-│ ├── embed_sire.py # Creates embeddings & FAISS index
-│ └── rag_sire.py # End-to-end RAG pipeline
-│
-├── data/
-│ ├── sire_page.txt
-│ └── sire_clean.txt
-│
-├── vectorstore/
-│ ├── sire.index
-│ └── sire_metadata.json
-│
-└── README.md
-
+```
+src/
+├── components/
+│   ├── ComplaintGenerator/   # AI complaint form + output
+│   ├── WageCalculator/       # Wage gap calculation logic
+│   ├── RightsCards/          # State-specific rights display
+│   └── ui/                   # shadcn/ui base components
+├── lib/
+│   ├── groq.ts               # Groq API integration
+│   ├── prompts.ts            # Dynamic prompt templates
+│   └── wage-logic.ts         # Wage calculation utilities
+├── hooks/
+│   └── useSpeechInput.ts     # Web Speech API hook
+└── i18n/
+    └── translations.ts       # EN/Hindi translations
+```
 
 ---
 
-## Future Enhancements
+## Built At
 
-- Support for multiple government schemes and ministries
-- Web-based user interface
-- Citation highlighting per answer
-- Confidence scoring for responses
-- Cloud deployment
+**GoDaddy Airo Buildathon** — shipped in 48 hours as part of a hackathon focused on tools for Indian SMBs and gig economy workers.
 
 ---
 
-## Disclaimer
-This project is for educational purposes. All information is sourced from publicly available government websites.
+## License
+
+MIT
