@@ -31,17 +31,3 @@ with open(output_path, "w", encoding="utf-8") as f:
     f.write(main_content)
 
 print("Scraping done — saved to data/sire_page.txt")
-
-"""
-okay so
-we first call beautiful soup (what is soup tho here) and it has 2 parameters, the response text that is which response will be generated ig? and the html parser which allows to convert html code into interactable text and then we assign this to soup (which the whole website ig)
-
-then we declare a container, which will contain the data that we want the user to get or the user requests
-in that container, we assign to it this: soup.find() which will search for stuff in the website. ( in that soup will find a section (division/div) which will contain content (what is content tho? the thing that the user requests ig?))
-then the if statement
-if container finds the content, we assign the text contained in the container to the main content and display it (using get text we get clean text and remove all the tags and stuff, we seperate text by a new line, and what is strip?)
-else:
-display everything, by assigning all values of soup (the website) (seperate it by a new line, and what is strip again?)
-
-did i get it right or what 
-"""

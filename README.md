@@ -1,146 +1,104 @@
-# IndiGuide 
+# IndiGuide
 
-> RAG-powered Q&A system for Indian government schemes — ask questions in plain English, get accurate answers grounded in official documents.
+A small RAG (Retrieval-Augmented Generation) app that answers questions about the
+**SERB International Research Experience (SIRE)** scheme, using text taken from the
+official SERB page. Ask in plain English, get an answer written from the retrieved text,
+plus the names of the sections it came from.
 
----
+Currently it covers **one scheme (SIRE)** only.
 
-## What is IndiGuide?
-
-Navigating Indian government schemes is painful. Eligibility criteria are buried in PDFs, scattered across ministry websites, and written in bureaucratic language most citizens can't parse.
-
-IndiGuide lets you ask plain-language questions — *"Am I eligible for SERB SIRE funding as a PhD student?"* — and get concise, accurate answers pulled directly from official scheme documents. No hallucinations, no generic responses — every answer is grounded in the source.
-
----
-
-## Demo
+## How it works
 
 ```
-User: What are the eligibility criteria for SIRE?
+SERB SIRE web page
+      |  scripts/scraper_sire.py   (requests + BeautifulSoup)
+      v
+data/sire_page.txt  (raw text)
+      |  scripts/clean_sire.py     (keeps 6 sections, tags them)
+      v
+data/sire_clean.txt
+      |  scripts/embed_sire.py     (500-character chunks, no overlap,
+      |                             all-MiniLM-L6-v2 embeddings, FAISS IndexFlatL2)
+      v
+vectorstore/sire.index + sire_metadata.json   (13 chunks)
 
-IndiGuide: Applicants must be Indian researchers currently working 
-abroad at internationally recognized institutions. The scheme 
-supports visits of 1–6 months to Indian academic institutions.
-PhD students are not eligible — the scheme targets post-doctoral 
-and faculty-level researchers.
-
-[Source: SERB SIRE Guidelines, Section 3.1]
+Question -> FastAPI POST /ask -> embed question -> FAISS top-6 chunks
+         -> prompt -> Gemma 2B via Ollama -> {answer, sources} -> React UI
 ```
 
----
+`sources` is the list of section names of the retrieved chunks (for example
+`Eligibility`). It is not a sentence-level citation.
 
-## Architecture
+## Tech stack
 
-```
-Official Gov Docs (PDF/HTML)
-        ↓
-Web Scraper (BeautifulSoup)
-        ↓
-Text Cleaning & Chunking
-  [512 token chunks, 50 token overlap]
-        ↓
-SentenceTransformer Embeddings
-  [all-MiniLM-L6-v2]
-        ↓
-FAISS Vector Index
-        ↓
-Semantic Search (top-k retrieval)
-        ↓
-Gemma 2B via Ollama
-  [Context-grounded generation]
-        ↓
-FastAPI Backend → React Frontend
-```
-
-**Why local LLM?** Running Gemma 2B via Ollama means zero API costs, full data privacy, and no rate limits. The context grounding keeps the model accurate even at 2B parameters.
-
----
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
+| Part | Tool |
+|------|------|
+| Scraping | requests, BeautifulSoup |
 | Embeddings | SentenceTransformers (`all-MiniLM-L6-v2`) |
-| Vector DB | FAISS |
-| LLM | Gemma 2B via Ollama |
-| Backend | FastAPI (async) |
-| Frontend | React |
-| Scraping | BeautifulSoup |
-| Deployment | Docker, AWS EC2 |
+| Vector search | FAISS (`IndexFlatL2`) |
+| LLM | Gemma 2B (`gemma:2b`) served locally by Ollama |
+| Backend | FastAPI |
+| Frontend | React + Vite |
 
----
+## Run locally
 
-## Performance
-
-- Average query latency: **<400ms** end-to-end
-- Top-3 retrieval accuracy: **~88%** on test queries
-- Hallucination reduction: **~60%** vs vanilla LLM prompting (context grounding)
-
----
-
-## Running Locally
-
-**Prerequisites:** Ollama installed with Gemma 2B pulled
+Prerequisite: [Ollama](https://ollama.com) installed and running.
 
 ```bash
-# Pull the model
 ollama pull gemma:2b
 
-# Clone and setup
-git clone https://github.com/Akash16ten/IndiGuide-QA.git
-cd IndiGuide-QA
-
+git clone https://github.com/Akash16ten/IndiGuide.git
+cd IndiGuide
 pip install -r requirements.txt
 
-# Build the vector index
+# Optional: rebuild the data and index (a prebuilt index is already in vectorstore/)
 python scripts/scraper_sire.py
 python scripts/clean_sire.py
 python scripts/embed_sire.py
 
-# Start the backend
-cd backend && uvicorn main:app --reload
+# Backend: run from the repository root
+uvicorn backend.main:app --reload
 
-# Start the frontend
-cd frontend && npm install && npm run dev
+# Frontend (new terminal)
+cd frontend
+npm install
+npm run dev
 ```
 
----
+The frontend calls the backend at `http://127.0.0.1:8000/ask`.
 
-## Project Structure
+## Project structure
 
 ```
-IndiGuide-QA/
+IndiGuide/
 ├── scripts/
-│   ├── scraper_sire.py     # Scrapes official gov websites
-│   ├── clean_sire.py       # Cleans and structures text
-│   ├── embed_sire.py       # Builds FAISS vector index
-│   └── rag_sire.py         # End-to-end RAG pipeline
-├── backend/
-│   └── main.py             # FastAPI async API
-├── frontend/               # React frontend
-├── data/                   # Cleaned text files
-└── vectorstore/            # FAISS index + metadata
+│   ├── scraper_sire.py   # downloads the SIRE page text
+│   ├── clean_sire.py     # keeps and tags the six sections
+│   ├── embed_sire.py     # chunks, embeds, writes the FAISS index
+│   ├── query_sire.py     # CLI: show top-3 matching chunks (no LLM)
+│   └── rag_sire.py       # answer_question(): retrieve + generate
+├── backend/main.py       # FastAPI app with POST /ask
+├── frontend/             # React UI
+├── data/                 # raw and cleaned text
+└── vectorstore/          # FAISS index + chunk metadata
 ```
 
----
+## Known limitations
 
-## Extending to New Schemes
+- Only one scheme; the data was scraped once and is not refreshed automatically.
+- Fixed 500-character chunks with no overlap can cut sentences in half.
+- Some website menu text ends up in the last chunks.
+- No evaluation yet: answer quality, retrieval accuracy and speed have not been measured.
+- Gemma 2B can still give wrong or incomplete answers.
+- If Ollama is not running, `/ask` fails with a server error.
 
-The pipeline is scheme-agnostic. To add a new government scheme:
+## Roadmap
 
-1. Add a scraper in `scripts/` targeting the scheme's official page
-2. Run the clean + embed scripts
-3. The FAISS index automatically includes the new scheme's chunks
-
----
-
-## Future Roadmap
-
-- [ ] Support for 50+ schemes across all major ministries
-- [ ] Citation highlighting in the UI (highlight the exact source sentence)
-- [ ] Confidence scoring per answer
-- [ ] Hindi language support
-
----
+- [ ] Add more schemes
+- [ ] Sentence-aware chunking with overlap
+- [ ] Small test set to measure retrieval and answer quality
+- [ ] Clearer errors from the backend when the LLM is unreachable
+- [ ] Hindi support
 
 ## License
 

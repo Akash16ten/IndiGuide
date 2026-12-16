@@ -8,19 +8,28 @@ export default function App() {
 
 
   async function askQuestion() {
+    if (loading || !question.trim()) return;
+
     setLoading(true);
     setAnswer("");
+    setSources([]);
 
-    const res = await fetch("http://127.0.0.1:8000/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question })
-    });
+    try {
+      const res = await fetch("http://127.0.0.1:8000/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      if (!res.ok) throw new Error("Request failed");
 
-    const data = await res.json();
-setAnswer(data.answer);
-setSources(data.sources || []);
-    setLoading(false);
+      const data = await res.json();
+      setAnswer(data.answer);
+      setSources(data.sources || []);
+    } catch {
+      setAnswer("Something went wrong. Is the backend (and Ollama) running? Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
