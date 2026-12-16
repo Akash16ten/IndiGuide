@@ -1,5 +1,7 @@
 fastapi
 uvicorn
+httpx
+anyio
 requests
 beautifulsoup4
 sentence-transformers

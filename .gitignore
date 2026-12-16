@@ -3,3 +3,7 @@ __pycache__/
 .env
 .DS_Store
 notes.txt
+
+# Build artifacts: rebuilt by scripts/embed.py
+vectorstore/
+data/clean/
